@@ -24,6 +24,7 @@ const SKIP_DIRS = new Set([
   '.aistudio',
   '.build-outputs',
   'public',
+  'api',
 ]);
 
 function discoverHtmlInputs(

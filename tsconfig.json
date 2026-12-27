@@ -11,7 +11,8 @@
   "include": [
     "vite.config.ts",
     "server.ts",
-    "channels.ts"
+    "channels.ts",
+    "api/**/*.ts"
   ],
   "exclude": [
     "node_modules",
