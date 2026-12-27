@@ -749,7 +749,6 @@
     const mode = (value, onSelect, label, prefix) => segmented([{ id: 'auto', label: 'Auto' }, { id: 'custom', label: 'Custom' }], value === 'auto' ? 'auto' : 'custom', onSelect, prefix, label);
     const auto = [{ id: 'auto', label: 'Auto' }];
 
-    const k = L4.key.state;
     const active = document.activeElement && els.settings.contains(document.activeElement) ? document.activeElement : null;
     const focusKey = active ? active.id || active.dataset.key : null;
     clear(els.settings);
@@ -758,20 +757,8 @@
         h('h2', { text: 'Track Settings' }),
         h('button', { class: 'btn-icon', type: 'button', 'aria-label': 'Reset settings', title: 'Reset', disabled: S.isDefault(s), onclick: () => { state.settings = S.initial(); renderSettings(); } }, icon('restart_alt')),
         h('button', { class: 'btn-icon', type: 'button', 'aria-label': 'Close track settings', title: 'Close', onclick: () => setSettingsOpen(false) }, icon('close'))),
+      h('p', { class: 'settings-scope', text: 'Applies to new songs. Output format applies to all tracks.' }),
       h('div', { class: 'settings-body' },
-        k.hosted ? h('div', { class: 'set' },
-          h('div', { class: 'set-row' },
-            h('span', { class: 'label', text: 'API key' }),
-            h('button', {
-              class: 'btn key-btn' + (k.selected ? ' has-key' : ''),
-              type: 'button',
-              dataset: { key: 'api-key' },
-              'aria-haspopup': 'dialog',
-              'aria-label': k.selected ? 'Change API key' : 'Choose API key',
-              title: k.selected ? 'Change API key' : 'Choose an API key to make songs',
-              onclick: () => L4.key.open(),
-            }, icon('key', 'xs'), k.selected ? 'Linked' : 'Choose key'))) : null,
-        k.hosted ? h('div', { class: 'set-divider' }) : null,
         h('div', { class: 'set' },
           h('div', { class: 'set-row' }, h('span', { class: 'label', text: 'Song length' }),
             mode(s.length, (id) => update({ length: id === 'auto' ? 'auto' : S.LENGTH.initial }), 'Song length', 'len-')),
@@ -791,8 +778,7 @@
         h('div', { class: 'set-divider' }),
         h('div', { class: 'set' },
           h('div', { class: 'set-row' }, h('span', { class: 'label', id: 'lblKey', text: 'Key' }),
-            select('setKey', 'lblKey', s.key, auto.concat(S.KEYS.map((k) => ({ id: k, label: k }))), (v) => update({ key: v }))),
-          h('p', { class: 'set-help', text: 'beatz reads these from your prompt, so they are added to it for new songs.' })),
+            select('setKey', 'lblKey', s.key, auto.concat(S.KEYS.map((k) => ({ id: k, label: k }))), (v) => update({ key: v })))),
         h('div', { class: 'set-divider' }),
         h('div', { class: 'set' },
           h('div', { class: 'set-row' }, h('span', { class: 'label', text: 'Output format' }),
