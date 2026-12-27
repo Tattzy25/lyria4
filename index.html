@@ -30,19 +30,17 @@
         <div class="topbar-actions">
           <button class="btn-icon" id="newBtn" type="button" aria-label="New session" title="New session"><span class="icon" aria-hidden="true">add</span></button>
           <button class="btn-icon" id="themeBtn" type="button" aria-label="Switch theme"><span class="icon" aria-hidden="true">dark_mode</span></button>
-          <button class="btn-icon" id="settingsBtn" type="button" aria-label="Track Settings" title="Track Settings" aria-controls="settings" aria-expanded="false"><span class="icon" aria-hidden="true">tune</span></button>
         </div>
       </header>
       <main class="stage">
         <div class="feed" id="feed"></div>
         <div class="dock">
           <div class="prompt-box" id="promptBox"></div>
+          <section class="settings-tray closed" id="settings" aria-label="Track Settings"></section>
           <div class="dock-note" id="dockNote"></div>
         </div>
       </main>
     </div>
-    <div class="scrim settings-scrim hidden" id="settingsScrim"></div>
-    <aside class="settings closed" id="settings" aria-label="Track Settings"></aside>
   </div>
 
   <input type="file" id="filePicker" accept="audio/wav,audio/x-wav,audio/mpeg,audio/mp4,audio/x-m4a,audio/ogg,audio/webm,audio/flac,.wav,.mp3,.m4a,.ogg,.flac" hidden>

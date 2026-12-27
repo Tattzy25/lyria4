@@ -16,9 +16,9 @@
   const $ = (id) => document.getElementById(id);
 
   const els = {
-    feed: $('feed'), promptBox: $('promptBox'), dockNote: $('dockNote'), settings: $('settings'), settingsScrim: $('settingsScrim'),
+    feed: $('feed'), promptBox: $('promptBox'), dockNote: $('dockNote'), settings: $('settings'),
     newBtn: $('newBtn'), themeBtn: $('themeBtn'),
-    settingsBtn: $('settingsBtn'), filePicker: $('filePicker'),
+    settingsBtn: null, filePicker: $('filePicker'),
   };
   els.input = h('textarea', { id: 'promptInput', rows: '1', 'aria-label': 'Prompt', spellcheck: 'true' });
 
@@ -32,7 +32,8 @@
     recording: null, // { take, startedAt, timer }
     micConsented: false,
     settings: S.initial(),
-    settingsOpen: window.innerWidth >= 1180,
+    settingsOpen: false,
+    settingsTab: 'length',
   };
   let uid = 0;
   const nextId = () => 't' + ++uid;
@@ -368,6 +369,17 @@
     const bar = h('div', { class: 'prompt-bar' });
     bar.appendChild(h('button', { class: 'btn-icon add-btn', type: 'button', 'aria-label': 'Add audio or lyrics', title: 'Add audio or lyrics', 'aria-haspopup': 'menu',
       disabled: running || !!state.recording, dataset: { key: 'add' }, onclick: (e) => openAddMenu(e.currentTarget) }, icon('add')));
+    els.settingsBtn = h('button', {
+      class: 'custom-pill' + (state.settingsOpen ? ' on' : '') + (!S.isDefault(state.settings) ? ' has-custom' : ''),
+      id: 'settingsBtn',
+      type: 'button',
+      dataset: { key: 'settings-toggle' },
+      'aria-controls': 'settings',
+      'aria-expanded': String(state.settingsOpen),
+      title: 'Track Settings',
+      onclick: () => setSettingsOpen(!state.settingsOpen),
+    }, icon('tune', 'sm'), h('span', { text: 'Custom' }), !S.isDefault(state.settings) ? h('span', { class: 'custom-dot', 'aria-hidden': 'true' }) : null);
+    bar.appendChild(els.settingsBtn);
     if (chips && !small.matches) bar.appendChild(chips); else bar.appendChild(h('span', { class: 'grow' }));
     els.run = h('button', { class: 'run', type: 'button', dataset: { key: 'run' }, onclick: () => (state.running ? stop() : run()) },
       running ? [icon('stop', 'sm fill'), h('span', { text: 'Stop' })]
@@ -713,32 +725,30 @@
     return dark;
   }
 
-  // ================================================================== run settings
+  // ================================================================== track settings tray
+  function syncSettingsBtn() {
+    if (!els.settingsBtn) return;
+    const hasCustom = !S.isDefault(state.settings);
+    els.settingsBtn.classList.toggle('on', state.settingsOpen);
+    els.settingsBtn.classList.toggle('has-custom', hasCustom);
+    els.settingsBtn.setAttribute('aria-expanded', String(state.settingsOpen));
+    const dot = els.settingsBtn.querySelector('.custom-dot');
+    if (hasCustom && !dot) els.settingsBtn.appendChild(h('span', { class: 'custom-dot', 'aria-hidden': 'true' }));
+    else if (!hasCustom && dot) dot.remove();
+  }
+
   function setSettingsOpen(open) {
     state.settingsOpen = open;
     els.settings.classList.toggle('closed', !open);
-    els.settingsScrim.classList.toggle('hidden', !(open && small.matches));
-    els.settingsBtn.classList.toggle('on', open);
-    els.settingsBtn.setAttribute('aria-expanded', String(open));
+    els.promptBox.classList.toggle('tray-open', open);
+    syncSettingsBtn();
     if (open) els.settings.removeAttribute('inert'); else els.settings.setAttribute('inert', '');
+    if (open) renderSettings();
   }
 
   function renderSettings() {
     const s = state.settings;
-    const update = (patch) => { Object.assign(s, patch); renderSettings(); };
-    const select = (id, labelId, value, options, onChange) => {
-      const current = options.find((o) => o.id === value) || options[0];
-      return h('button', {
-        class: 'select-btn',
-        id,
-        type: 'button',
-        role: 'combobox',
-        'aria-haspopup': 'listbox',
-        'aria-expanded': 'false',
-        'aria-labelledby': labelId,
-        onclick: (e) => openSelect(e.currentTarget, options, value, onChange),
-      }, h('span', { class: 'select-btn-label', text: current ? current.label : '' }), icon('expand_more', 'sm select-arrow'));
-    };
+    const update = (patch) => { Object.assign(s, patch); renderSettings(); syncSettingsBtn(); };
     const sliderRow = (cfg, value, format, onInput, label) => {
       const box = h('span', { class: 'value-box', text: format(value) });
       const pct = (v) => ((v - cfg.min) / (cfg.max - cfg.min)) * 100 + '%';
@@ -747,43 +757,109 @@
       return h('div', { class: 'set-slider' }, input, box);
     };
     const mode = (value, onSelect, label, prefix) => segmented([{ id: 'auto', label: 'Auto' }, { id: 'custom', label: 'Custom' }], value === 'auto' ? 'auto' : 'custom', onSelect, prefix, label);
+    const pillGroup = (id, label, options, value, onChange, prefix, extraClass) => h('div', {
+      class: (extraClass || 'tray-pills') + ' tray-desktop-only',
+      id,
+      role: 'radiogroup',
+      'aria-label': label,
+      dataset: { value },
+    }, options.map((opt) => h('button', {
+      type: 'button',
+      role: 'radio',
+      class: 'tray-pill' + (opt.id === value ? ' on' : ''),
+      'aria-checked': String(opt.id === value),
+      dataset: { key: prefix + opt.id },
+      onclick: () => onChange(opt.id),
+    }, opt.label)));
+    const mobileSelect = (id, label, options, value, onChange, key) => {
+      const current = options.find((o) => o.id === value) || options[0];
+      return h('div', { class: 'tray-mobile-select-wrap' },
+        h('button', {
+          class: 'select-btn tray-mobile-select',
+          id,
+          type: 'button',
+          role: 'combobox',
+          'aria-label': label,
+          'aria-haspopup': 'listbox',
+          'aria-expanded': 'false',
+          dataset: { key, value },
+          onclick: (e) => openSelect(e.currentTarget, options, value, onChange),
+        }, h('span', { class: 'select-btn-label', text: current ? current.label : '' }), icon('expand_more', 'sm select-arrow')));
+    };
+
     const auto = [{ id: 'auto', label: 'Auto' }];
+    const tabs = [
+      { id: 'length', label: 'Length', modified: s.length !== 'auto' },
+      { id: 'vocals', label: 'Vocals', modified: s.vocals !== 'auto' },
+      { id: 'language', label: 'Language', modified: s.language !== 'auto' },
+      { id: 'tempo', label: 'Tempo', modified: s.tempo !== 'auto' },
+      { id: 'key', label: 'Key', modified: s.key !== 'auto' },
+      { id: 'output', label: 'Output', modified: s.format !== 'mp3' },
+    ];
+    const activeTab = tabs.some((t) => t.id === state.settingsTab) ? state.settingsTab : 'length';
+    state.settingsTab = activeTab;
 
     const active = document.activeElement && els.settings.contains(document.activeElement) ? document.activeElement : null;
     const focusKey = active ? active.id || active.dataset.key : null;
+
+    let panelContent;
+    if (activeTab === 'length') {
+      panelContent = h('div', { class: 'tray-inline' },
+        mode(s.length, (id) => update({ length: id === 'auto' ? 'auto' : S.LENGTH.initial }), 'Song length', 'len-'),
+        s.length !== 'auto' ? sliderRow(S.LENGTH, s.length, fmt, (v) => { s.length = v; }, 'Song length') : null);
+    } else if (activeTab === 'vocals') {
+      panelContent = [
+        pillGroup('setVocals', 'Vocals', S.VOCALS, s.vocals, (v) => update({ vocals: v }), 'vocals-', 'tray-pills'),
+        mobileSelect('setVocalsMobile', 'Vocals', S.VOCALS, s.vocals, (v) => update({ vocals: v }), 'vocals-select'),
+      ];
+    } else if (activeTab === 'language') {
+      const langOptions = auto.concat(S.LYRIC_LANGUAGES.map((l) => ({ id: l, label: l })));
+      panelContent = [
+        pillGroup('setLanguage', 'Lyrics language', langOptions, s.language, (v) => update({ language: v }), 'lang-', 'tray-pills-scroll'),
+        mobileSelect('setLanguageMobile', 'Lyrics language', langOptions, s.language, (v) => update({ language: v }), 'lang-select'),
+        s.vocals === 'instrumental' ? h('p', { class: 'set-help', text: 'Vocals are set to Instrumental, so lyrics language is skipped.' }) : null,
+      ];
+    } else if (activeTab === 'tempo') {
+      panelContent = h('div', { class: 'tray-inline' },
+        mode(s.tempo, (id) => update({ tempo: id === 'auto' ? 'auto' : S.TEMPO.initial }), 'Tempo', 'tempo-'),
+        s.tempo !== 'auto' ? sliderRow(S.TEMPO, s.tempo, (v) => v + ' BPM', (v) => { s.tempo = v; }, 'Tempo in BPM') : null);
+    } else if (activeTab === 'key') {
+      const keyOptions = auto.concat(S.KEYS.map((k) => ({ id: k, label: k })));
+      panelContent = [
+        pillGroup('setKey', 'Key', keyOptions, s.key, (v) => update({ key: v }), 'key-', 'tray-pills-grid'),
+        mobileSelect('setKeyMobile', 'Key', keyOptions, s.key, (v) => update({ key: v }), 'key-select'),
+      ];
+    } else {
+      panelContent = h('div', { class: 'tray-inline' },
+        segmented(S.FORMATS, s.format, (id) => update({ format: id }), 'format-', 'Output format'),
+        h('p', { class: 'set-help', text: 'MP3 is smaller. WAV is uncompressed, 48 kHz stereo.' }));
+    }
+
     clear(els.settings);
     els.settings.append(
-      h('div', { class: 'settings-head' },
-        h('h2', { text: 'Track Settings' }),
-        h('button', { class: 'btn-icon', type: 'button', 'aria-label': 'Reset settings', title: 'Reset', disabled: S.isDefault(s), onclick: () => { state.settings = S.initial(); renderSettings(); } }, icon('restart_alt')),
-        h('button', { class: 'btn-icon', type: 'button', 'aria-label': 'Close track settings', title: 'Close', onclick: () => setSettingsOpen(false) }, icon('close'))),
-      h('p', { class: 'settings-scope', text: 'Applies to new songs. Output format applies to all tracks.' }),
-      h('div', { class: 'settings-body' },
-        h('div', { class: 'set' },
-          h('div', { class: 'set-row' }, h('span', { class: 'label', text: 'Song length' }),
-            mode(s.length, (id) => update({ length: id === 'auto' ? 'auto' : S.LENGTH.initial }), 'Song length', 'len-')),
-          s.length !== 'auto' ? sliderRow(S.LENGTH, s.length, fmt, (v) => { s.length = v; }, 'Song length') : null),
-        h('div', { class: 'set-divider' }),
-        h('div', { class: 'set' },
-          h('div', { class: 'set-row' }, h('span', { class: 'label', id: 'lblVocals', text: 'Vocals' }), select('setVocals', 'lblVocals', s.vocals, S.VOCALS, (v) => update({ vocals: v })))),
-        s.vocals !== 'instrumental' ? h('div', { class: 'set-divider' }) : null,
-        s.vocals !== 'instrumental' ? h('div', { class: 'set' },
-          h('div', { class: 'set-row' }, h('span', { class: 'label', id: 'lblLanguage', text: 'Lyrics language' }),
-            select('setLanguage', 'lblLanguage', s.language, auto.concat(S.LYRIC_LANGUAGES.map((l) => ({ id: l, label: l }))), (v) => update({ language: v })))) : null,
-        h('div', { class: 'set-divider' }),
-        h('div', { class: 'set' },
-          h('div', { class: 'set-row' }, h('span', { class: 'label', text: 'Tempo' }),
-            mode(s.tempo, (id) => update({ tempo: id === 'auto' ? 'auto' : S.TEMPO.initial }), 'Tempo', 'tempo-')),
-          s.tempo !== 'auto' ? sliderRow(S.TEMPO, s.tempo, (v) => v + ' BPM', (v) => { s.tempo = v; }, 'Tempo in BPM') : null),
-        h('div', { class: 'set-divider' }),
-        h('div', { class: 'set' },
-          h('div', { class: 'set-row' }, h('span', { class: 'label', id: 'lblKey', text: 'Key' }),
-            select('setKey', 'lblKey', s.key, auto.concat(S.KEYS.map((k) => ({ id: k, label: k }))), (v) => update({ key: v })))),
-        h('div', { class: 'set-divider' }),
-        h('div', { class: 'set' },
-          h('div', { class: 'set-row' }, h('span', { class: 'label', text: 'Output format' }),
-            segmented(S.FORMATS, s.format, (id) => update({ format: id }), 'format-', 'Output format')),
-          h('p', { class: 'set-help', text: 'MP3 is smaller. WAV is uncompressed, 48 kHz stereo.' }))));
+      h('div', { class: 'tray-top' },
+        h('span', { class: 'tray-note', text: 'Applies to new songs.' }),
+        h('div', { class: 'tray-tabs', role: 'tablist', 'aria-label': 'Track Settings' },
+          tabs.map((t) => h('button', {
+            class: 'tray-tab' + (t.id === activeTab ? ' on' : '') + (t.modified ? ' modified' : ''),
+            type: 'button',
+            role: 'tab',
+            id: 'tab-' + t.id,
+            'aria-selected': String(t.id === activeTab),
+            'aria-controls': 'settingsPanel',
+            dataset: { key: 'tab-' + t.id },
+            onclick: () => { state.settingsTab = t.id; renderSettings(); },
+          }, h('span', { text: t.label }), t.modified ? h('span', { class: 'tray-tab-dot', 'aria-hidden': 'true' }) : null))),
+        !S.isDefault(s) ? h('button', {
+          class: 'btn-icon tray-reset',
+          type: 'button',
+          dataset: { key: 'settings-reset' },
+          'aria-label': 'Reset settings',
+          title: 'Reset',
+          onclick: () => { state.settings = S.initial(); renderSettings(); syncSettingsBtn(); },
+        }, icon('restart_alt', 'sm')) : null),
+      h('div', { class: 'tray-panel', id: 'settingsPanel', role: 'tabpanel', 'aria-labelledby': 'tab-' + activeTab }, panelContent));
+
     if (focusKey) {
       const again = document.getElementById(focusKey) || Array.from(els.settings.querySelectorAll('[data-key]')).find((n) => n.dataset.key === focusKey);
       if (again) again.focus();
@@ -832,18 +908,12 @@
   });
 
   els.newBtn.addEventListener('click', newSession);
-  els.settingsBtn.addEventListener('click', () => setSettingsOpen(!state.settingsOpen));
-  els.settingsScrim.addEventListener('click', () => setSettingsOpen(false));
   let theme = null;
   els.themeBtn.addEventListener('click', () => { theme = applyTheme(theme) ? 'light' : 'dark'; applyTheme(theme); });
-  small.addEventListener('change', () => { setSettingsOpen(small.matches ? false : state.settingsOpen); renderComposer(); renderKey(); });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && state.settingsOpen && small.matches) setSettingsOpen(false);
-  });
+  small.addEventListener('change', () => { renderComposer(); renderKey(); });
 
   applyTheme(null);
-  if (small.matches) state.settingsOpen = false;
-  setSettingsOpen(state.settingsOpen);
+  setSettingsOpen(false);
   renderSettings();
   renderKey();
   syncFeed();
