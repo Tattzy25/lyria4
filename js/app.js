@@ -105,18 +105,16 @@
     return h('a', { href, target: '_blank', rel: 'noopener noreferrer', text });
   }
 
-  /** Verbatim Google AI Studio media-upload legal disclaimer. */
+  /** Media-upload legal disclaimer. */
   function uploadDisclaimerEl(cls) {
     return h('div', { class: 'upload-disclaimer' + (cls ? ' ' + cls : '') },
       h('p', null,
         'By using this feature, you confirm that you have the necessary rights to any content that you upload. ',
         'Do not generate content that infringes on others\u2019 intellectual property or privacy rights. ',
-        'Your use of this generative AI service is subject to our ',
-        extLink('https://policies.google.com/terms/generative-ai/use-policy', 'Prohibited Use Policy'),
-        '.'),
-      h('p', null,
-        'Please note that uploads, including those from Google Workspace, may be used to develop and improve Google products and services in accordance with our ',
-        extLink('https://ai.google.dev/gemini-api/terms', 'terms'),
+        'Uploads are subject to our ',
+        extLink('https://roasttid.com/policies/privacy-policy', 'Privacy Policy'),
+        ' and ',
+        extLink('https://roasttid.com/policies/terms-of-service', 'Terms of Service'),
         '.'));
   }
 
@@ -341,7 +339,7 @@
       state.recording.onTick = (secs) => { time.textContent = fmt(secs); };
       els.promptBox.appendChild(h('div', { class: 'options-row' },
         h('span', { class: 'rec-dot' }), h('span', { text: 'Recording' }), time,
-        h('span', { class: 'options-label rec-note', text: '· Browser only until Run' }),
+        h('span', { class: 'options-label rec-note', text: '· Browser only until you click Create' }),
         h('span', { class: 'grow' }),
         h('button', { class: 'btn sm borderless', type: 'button', onclick: () => stopRecording(false) }, 'Cancel'),
         h('button', { class: 'btn sm', type: 'button', dataset: { key: 'rec-stop' }, onclick: () => stopRecording(true) }, icon('stop', 'xs'), 'Use take')));
@@ -373,7 +371,7 @@
     if (chips && !small.matches) bar.appendChild(chips); else bar.appendChild(h('span', { class: 'grow' }));
     els.run = h('button', { class: 'run', type: 'button', dataset: { key: 'run' }, onclick: () => (state.running ? stop() : run()) },
       running ? [icon('stop', 'sm fill'), h('span', { text: 'Stop' })]
-        : [h('span', { text: 'Run' }), h('span', { class: 'kbd', 'aria-hidden': 'true' }, isMac ? '⌘' : 'Ctrl', icon('keyboard_return'))]);
+        : [h('span', { text: 'Create' })]);
     bar.appendChild(els.run);
     els.promptBox.appendChild(bar);
     els.promptBox.appendChild(h('div', { class: 'drop-overlay', 'aria-hidden': 'true' },
@@ -395,11 +393,11 @@
     const k = L4.key.state;
     clear(els.dockNote);
     if (!k.checked || k.selected) {
-      els.dockNote.append('Songs are watermarked with SynthID. Do not submit personal or sensitive information.');
+      els.dockNote.append('Craft original tracks with beatz. Avoid submitting personal or sensitive information.');
       if (state.composer.reference && !state.composer.reference.builtIn) {
-        els.dockNote.append(' Uploads are subject to Google\u2019s ',
-          extLink('https://policies.google.com/terms/generative-ai/use-policy', 'Prohibited Use Policy'),
-          ' and ', extLink('https://ai.google.dev/gemini-api/terms', 'terms'), '.');
+        els.dockNote.append(' Uploads are subject to our ',
+          extLink('https://roasttid.com/policies/privacy-policy', 'Privacy Policy'),
+          ' and ', extLink('https://roasttid.com/policies/terms-of-service', 'Terms of Service'), '.');
       }
     } else if (k.hosted) {
       els.dockNote.append(h('button', { type: 'button', dataset: { key: 'choose-key' }, onclick: () => L4.key.open() }, 'Choose an API key'), ' to make songs. Do not submit personal or sensitive information.');
@@ -414,7 +412,14 @@
     if (L4.audio.canRecord()) items.push({ label: 'Record audio', sub: 'Play an instrument or tap a rhythm (no vocals)', icon: 'mic', onSelect: confirmAndRecord });
     items.push({ label: 'Use a sample melody', sub: 'A short tune to try audio input', icon: 'graphic_eq', onSelect: useSampleMelody });
     items.push({ label: state.composer.lyrics ? 'Edit lyrics' : 'Write lyrics', sub: 'Set the exact words to sing', icon: 'lyrics', onSelect: openLyrics });
-    openMenu(anchor, items, { prefer: 'above', class: 'add-menu', footer: uploadDisclaimerEl('menu-disclaimer') });
+    const menuDisclaimer = h('div', { class: 'upload-disclaimer menu-disclaimer' },
+      h('p', null,
+        'Only upload audio you own or have rights to use. Uploads are subject to our ',
+        extLink('https://roasttid.com/policies/privacy-policy', 'Privacy Policy'),
+        ' and ',
+        extLink('https://roasttid.com/policies/terms-of-service', 'Terms of Service'),
+        '.'));
+    openMenu(anchor, items, { prefer: 'above', class: 'add-menu', footer: menuDisclaimer });
   }
 
   function confirmAndRecord() {
@@ -422,7 +427,7 @@
     const dlg = openDialog({
       title: 'Use your microphone',
       body: [
-        h('p', { text: 'Audio is recorded in your browser and sent to the Gemini API only when you click Run. This app does not store recordings on a server.' }),
+        h('p', { text: 'Audio is recorded in your browser and sent for processing only when you submit your prompt. This app does not store recordings on a server.' }),
         h('p', { text: 'Use instrumental or non-vocal sounds — audio references containing vocals aren\u2019t supported yet. Do not record sensitive or personal information.' }),
         uploadDisclaimerEl(),
       ],
@@ -496,7 +501,7 @@
 
   function openLyrics() {
     const area = h('textarea', { class: 'textarea', 'aria-label': 'Lyrics', spellcheck: 'true', maxlength: '6000',
-      placeholder: '[Verse]\nStreetlights hum a song I know\n\n[Chorus]\nCarry me home, carry me home' });
+      placeholder: '[Verse]\nLate night bassline shaking the floor\n\n[Chorus]\nTurn the lights up, give me some more' });
     area.value = state.composer.lyrics;
     const save = () => {
       state.composer.lyrics = area.value.trim();
@@ -750,9 +755,9 @@
     clear(els.settings);
     els.settings.append(
       h('div', { class: 'settings-head' },
-        h('h2', { text: 'Run settings' }),
+        h('h2', { text: 'Track Settings' }),
         h('button', { class: 'btn-icon', type: 'button', 'aria-label': 'Reset settings', title: 'Reset', disabled: S.isDefault(s), onclick: () => { state.settings = S.initial(); renderSettings(); } }, icon('restart_alt')),
-        h('button', { class: 'btn-icon', type: 'button', 'aria-label': 'Close run settings', title: 'Close', onclick: () => setSettingsOpen(false) }, icon('close'))),
+        h('button', { class: 'btn-icon', type: 'button', 'aria-label': 'Close track settings', title: 'Close', onclick: () => setSettingsOpen(false) }, icon('close'))),
       h('div', { class: 'settings-body' },
         k.hosted ? h('div', { class: 'set' },
           h('div', { class: 'set-row' },
