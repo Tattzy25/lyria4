@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!--
+    This app runs inside AI Studio. Its own code loads only from the app itself, with no inline scripts and no eval,
+    and its only network calls are to the Gemini API. The other sources below are for AI Studio's own page tools
+    (its screenshot helper, and the styles and fonts it adds for element selection).
+  -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://fonts.gstatic.com https://model.tattty.com; media-src 'self' blob: data:; connect-src 'self' https://generativelanguage.googleapis.com https://fonts.googleapis.com https://fonts.gstatic.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>beatz</title>
+  <meta name="description" content="Make full songs with beatz, then extend, restyle, translate and edit them turn by turn.">
+  <link rel="icon" href="https://model.tattty.com/beatzl.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..600&amp;family=Inter+Tight:wght@500&amp;family=DM+Mono&amp;display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..24,400,0..1,0&amp;display=block">
+  <link rel="stylesheet" href="css/app.css">
+  <script src="js/boot.js"></script>
+</head>
+<body>
+  <div class="app" id="app">
+    <div class="main">
+      <header class="topbar">
+        <div class="brand">
+          <img class="brand-wordmark" src="https://model.tattty.com/beatzl.png" alt="beatz" draggable="false">
+        </div>
+        <div class="topbar-actions">
+          <button class="btn-icon" id="newBtn" type="button" aria-label="New session" title="New session"><span class="icon" aria-hidden="true">add</span></button>
+          <button class="btn-icon" id="themeBtn" type="button" aria-label="Switch theme"><span class="icon" aria-hidden="true">dark_mode</span></button>
+          <button class="btn-icon" id="settingsBtn" type="button" aria-label="Run settings" title="Run settings" aria-controls="settings" aria-expanded="false"><span class="icon" aria-hidden="true">tune</span></button>
+        </div>
+      </header>
+      <main class="stage">
+        <div class="feed" id="feed"></div>
+        <div class="dock">
+          <div class="prompt-box" id="promptBox"></div>
+          <div class="dock-note" id="dockNote"></div>
+        </div>
+      </main>
+    </div>
+    <div class="scrim settings-scrim hidden" id="settingsScrim"></div>
+    <aside class="settings closed" id="settings" aria-label="Run settings"></aside>
+  </div>
+
+  <input type="file" id="filePicker" accept="audio/wav,audio/x-wav,audio/mpeg,audio/mp4,audio/x-m4a,audio/ogg,audio/webm,audio/flac,.wav,.mp3,.m4a,.ogg,.flac" hidden>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <script src="js/ui.js"></script>
+  <script src="js/songplan.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/actions.js"></script>
+  <script src="js/key.js"></script>
+  <script src="js/starters.js"></script>
+  <script src="js/songcard.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
